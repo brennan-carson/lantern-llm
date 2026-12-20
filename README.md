@@ -1,4 +1,4 @@
-# Lantern 🏮
+# Lantern 🪔
 
 **Lantern** - Optimize LLMs for edge devices. Make sophisticated AI accessible everywhere.
 
