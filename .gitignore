@@ -67,3 +67,6 @@ cache/
 # OS
 .DS_Store
 Thumbs.db
+
+# Local session context (DO NOT COMMIT)
+.local/
