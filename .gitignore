@@ -70,3 +70,7 @@ Thumbs.db
 
 # Local session context (DO NOT COMMIT)
 .local/
+
+# AI Agent Tracking (Local Only)
+.PROJECT_ROADMAP.md
+.PROJECT_TRACKER.md
