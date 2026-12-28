@@ -1,8 +1,9 @@
 """
-Test suite for Lantern
+Test suite for Lantern quantization
 """
 
 import pytest
+import torch
 from lantern.quantizer import Quantizer, Optimizer
 
 
@@ -18,5 +19,105 @@ def test_optimizer_initialization():
     assert optimizer.model == "mistralai/Mistral-7B"
 
 
+def test_load_distilbert_model():
+    """Test loading DistilBERT model and tokenizer"""
+    quantizer = Quantizer("distilbert-base-uncased")
+    model, tokenizer = quantizer.load_model()
+    
+    assert model is not None
+    assert tokenizer is not None
+    assert quantizer.model is not None
+    assert quantizer.tokenizer is not None
+
+
+def test_quantize_int8_requires_loaded_model():
+    """Test that quantize_int8 fails without loading model first"""
+    quantizer = Quantizer("distilbert-base-uncased")
+    
+    with pytest.raises(ValueError, match="Model not loaded"):
+        quantizer.quantize_int8()
+
+
+def test_quantize_int8_success():
+    """Test INT8 quantization on DistilBERT"""
+    quantizer = Quantizer("distilbert-base-uncased")
+    quantizer.load_model()
+    
+    quantized_model = quantizer.quantize_int8()
+    
+    # Verify quantization was applied
+    assert quantized_model is not None
+    assert quantizer.quantized_model is not None
+
+
+def test_get_model_size():
+    """Test model size calculation"""
+    quantizer = Quantizer("distilbert-base-uncased")
+    quantizer.load_model()
+    
+    size_mb = quantizer.get_model_size()
+    
+    # DistilBERT should be ~100-150MB
+    assert 50 < size_mb < 300
+    assert isinstance(size_mb, float)
+
+
+def test_benchmark_requires_quantized_model():
+    """Test that benchmark fails without quantization first"""
+    quantizer = Quantizer("distilbert-base-uncased")
+    quantizer.load_model()
+    
+    with pytest.raises(ValueError, match="Model not quantized"):
+        quantizer.benchmark()
+
+
+def test_benchmark_int8_distilbert():
+    """Test benchmarking INT8 quantized DistilBERT"""
+    quantizer = Quantizer("distilbert-base-uncased")
+    quantizer.load_model()
+    quantizer.quantize_int8()
+    
+    results = quantizer.benchmark()
+    
+    # Verify benchmark results structure
+    assert "original_size_mb" in results
+    assert "quantized_size_mb" in results
+    assert "compression_ratio" in results
+    assert "size_reduction_percent" in results
+    
+    # Verify values make sense
+    assert results["compression_ratio"] >= 1.0  # Quantized should be smaller
+    assert 0 <= results["size_reduction_percent"] <= 100
+    
+    # Dynamic INT8 quantization typically gives 2-4x compression
+    assert 1.5 < results["compression_ratio"] < 5.0
+
+
+def test_quantization_inference():
+    """Test that quantized model can still run inference"""
+    quantizer = Quantizer("distilbert-base-uncased")
+    quantizer.load_model()
+    
+    # Create a sample input
+    inputs = quantizer.tokenizer(
+        "This is a test sentence.",
+        return_tensors="pt",
+        padding=True,
+        truncation=True
+    )
+    
+    # Test original model inference
+    with torch.no_grad():
+        original_output = quantizer.model(**inputs)
+    assert original_output.last_hidden_state.shape[0] > 0
+    
+    # Quantize and test
+    quantizer.quantize_int8()
+    with torch.no_grad():
+        quantized_output = quantizer.quantized_model(**inputs)
+    assert quantized_output.last_hidden_state.shape[0] > 0
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+

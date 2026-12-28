@@ -2,12 +2,18 @@
 Core quantization module for Lantern
 """
 
+import torch
+import torch.quantization as tq
+from transformers import AutoModel, AutoTokenizer
+from typing import Optional, Tuple
+
+
 class Quantizer:
     """
     Main quantization interface.
     
     Supports:
-    - INT8 quantization
+    - INT8 quantization (dynamic)
     - INT4 quantization
     - Custom calibration
     - Benchmarking
@@ -23,26 +29,105 @@ class Quantizer:
         self.model_name = model_name
         self.model = None
         self.tokenizer = None
+        self.quantized_model = None
     
     def load_model(self):
-        """Load model from HuggingFace."""
-        # TODO: Implement in Phase 2
-        pass
+        """
+        Load model and tokenizer from HuggingFace.
+        
+        Uses cached versions if available.
+        
+        Returns:
+            Tuple of (model, tokenizer)
+        """
+        self.tokenizer = AutoTokenizer.from_pretrained(self.model_name)
+        self.model = AutoModel.from_pretrained(self.model_name)
+        return self.model, self.tokenizer
     
-    def quantize_int8(self):
-        """Apply INT8 quantization."""
-        # TODO: Implement in Phase 2
-        pass
+    def quantize_int8(self) -> torch.nn.Module:
+        """
+        Apply dynamic INT8 quantization to the model.
+        
+        Dynamic quantization converts weight matrices to 8-bit integers
+        without requiring calibration data. Fast but slightly less efficient
+        than static quantization.
+        
+        Returns:
+            Quantized model
+            
+        Raises:
+            ValueError: If model not loaded
+        """
+        if self.model is None:
+            raise ValueError("Model not loaded. Call load_model() first.")
+        
+        # Create a copy to avoid modifying original
+        self.quantized_model = self.model
+        
+        # Apply dynamic quantization to Linear layers
+        # This converts weights to INT8 without need for calibration data
+        self.quantized_model = tq.quantize_dynamic(
+            self.quantized_model,
+            {torch.nn.Linear},  # Quantize linear layers
+            dtype=torch.qint8    # Use 8-bit signed integers
+        )
+        
+        return self.quantized_model
     
     def quantize_int4(self):
         """Apply INT4 quantization."""
-        # TODO: Implement in Phase 2
+        # TODO: Implement in Phase 2 (phase2-distilbert-int4)
         pass
     
-    def benchmark(self):
-        """Benchmark original vs quantized model."""
-        # TODO: Implement in Phase 2
-        pass
+    def get_model_size(self, model: Optional[torch.nn.Module] = None) -> float:
+        """
+        Calculate model size in MB.
+        
+        Args:
+            model: Model to measure (uses self.model if None)
+            
+        Returns:
+            Size in megabytes
+        """
+        if model is None:
+            model = self.model
+        
+        total_params = 0
+        for param in model.parameters():
+            total_params += param.numel()
+        
+        # Approximate: 4 bytes per float32 parameter
+        size_mb = (total_params * 4) / (1024 * 1024)
+        return size_mb
+    
+    def benchmark(self) -> dict:
+        """
+        Benchmark original vs quantized model.
+        
+        Measures:
+        - Original model size
+        - Quantized model size
+        - Compression ratio
+        
+        Returns:
+            Dictionary with benchmark results
+            
+        Raises:
+            ValueError: If model not quantized
+        """
+        if self.quantized_model is None:
+            raise ValueError("Model not quantized. Call quantize_int8() first.")
+        
+        original_size = self.get_model_size(self.model)
+        quantized_size = self.get_model_size(self.quantized_model)
+        compression_ratio = original_size / quantized_size
+        
+        return {
+            "original_size_mb": original_size,
+            "quantized_size_mb": quantized_size,
+            "compression_ratio": compression_ratio,
+            "size_reduction_percent": (1 - quantized_size / original_size) * 100
+        }
 
 
 class Optimizer:
