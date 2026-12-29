@@ -6,6 +6,7 @@ import torch
 import torch.quantization as tq
 from transformers import AutoModel, AutoTokenizer
 from typing import Optional, Tuple
+from copy import deepcopy
 
 
 class Quantizer:
@@ -75,9 +76,33 @@ class Quantizer:
         return self.quantized_model
     
     def quantize_int4(self):
-        """Apply INT4 quantization."""
-        # TODO: Implement in Phase 2 (phase2-distilbert-int4)
-        pass
+        """
+        Apply a first-pass INT4-like weight quantization.
+
+        Raises:
+            ValueError: If model not loaded
+        """
+        if self.model is None:
+            raise ValueError("Model not loaded. Call load_model() first.")
+
+        self.quantized_model = deepcopy(self.model)
+        self.quantized_model.eval()
+
+        # Small increment: simulate 4-bit quantization for Linear weights
+        # by mapping weights to 16 signed levels, then dequantizing to float.
+        with torch.no_grad():
+            for module in self.quantized_model.modules():
+                if isinstance(module, torch.nn.Linear):
+                    weight = module.weight.data
+                    max_abs = weight.abs().max()
+                    if max_abs == 0:
+                        continue
+
+                    scale = max_abs / 7.0  # signed range: [-8, 7]
+                    q_weight = torch.clamp(torch.round(weight / scale), -8, 7)
+                    module.weight.data = (q_weight * scale).to(weight.dtype)
+
+        return self.quantized_model
     
     def get_model_size(self, model: Optional[torch.nn.Module] = None) -> float:
         """

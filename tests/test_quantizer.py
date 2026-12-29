@@ -118,6 +118,25 @@ def test_quantization_inference():
     assert quantized_output.last_hidden_state.shape[0] > 0
 
 
+def test_quantize_int4_requires_loaded_model():
+    """Test that quantize_int4 fails without loading model first."""
+    quantizer = Quantizer("distilbert-base-uncased")
+
+    with pytest.raises(ValueError, match="Model not loaded"):
+        quantizer.quantize_int4()
+
+
+def test_quantize_int4_success():
+    """Test INT4 quantization path returns a quantized model."""
+    quantizer = Quantizer("distilbert-base-uncased")
+    quantizer.load_model()
+
+    quantized_model = quantizer.quantize_int4()
+
+    assert quantized_model is not None
+    assert quantizer.quantized_model is not None
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
 
