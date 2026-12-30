@@ -149,6 +149,16 @@ def test_benchmark_int4_distilbert():
     assert 0 < results["size_reduction_percent"] < 100
 
 
+def test_int4_estimated_compression_is_significant():
+    """INT4 estimator should show significant compression."""
+    int4_quantizer = Quantizer("distilbert-base-uncased")
+    int4_quantizer.load_model()
+    int4_quantizer.quantize_int4()
+    int4_results = int4_quantizer.benchmark()
+
+    assert int4_results["compression_ratio"] >= 4.0
+
+
 def test_quantization_inference_int4():
     """Test that INT4-quantized model can still run inference."""
     quantizer = Quantizer("distilbert-base-uncased")
