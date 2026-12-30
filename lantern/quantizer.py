@@ -31,6 +31,7 @@ class Quantizer:
         self.model = None
         self.tokenizer = None
         self.quantized_model = None
+        self.quantized_bits = None
     
     def load_model(self):
         """
@@ -72,6 +73,7 @@ class Quantizer:
             {torch.nn.Linear},  # Quantize linear layers
             dtype=torch.qint8    # Use 8-bit signed integers
         )
+        self.quantized_bits = 8
         
         return self.quantized_model
     
@@ -102,6 +104,7 @@ class Quantizer:
                     q_weight = torch.clamp(torch.round(weight / scale), -8, 7)
                     module.weight.data = (q_weight * scale).to(weight.dtype)
 
+        self.quantized_bits = 4
         return self.quantized_model
     
     def get_model_size(self, model: Optional[torch.nn.Module] = None) -> float:
@@ -121,8 +124,11 @@ class Quantizer:
         for param in model.parameters():
             total_params += param.numel()
         
-        # Approximate: 4 bytes per float32 parameter
-        size_mb = (total_params * 4) / (1024 * 1024)
+        bytes_per_param = 4.0
+        if model is self.quantized_model and self.quantized_bits is not None:
+            bytes_per_param = self.quantized_bits / 8.0
+
+        size_mb = (total_params * bytes_per_param) / (1024 * 1024)
         return size_mb
     
     def benchmark(self) -> dict:
@@ -141,7 +147,7 @@ class Quantizer:
             ValueError: If model not quantized
         """
         if self.quantized_model is None:
-            raise ValueError("Model not quantized. Call quantize_int8() first.")
+            raise ValueError("Model not quantized. Call quantize_int8() or quantize_int4() first.")
         
         original_size = self.get_model_size(self.model)
         quantized_size = self.get_model_size(self.quantized_model)

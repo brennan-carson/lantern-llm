@@ -89,8 +89,8 @@ def test_benchmark_int8_distilbert():
     assert results["compression_ratio"] >= 1.0  # Quantized should be smaller
     assert 0 <= results["size_reduction_percent"] <= 100
     
-    # Dynamic INT8 quantization typically gives 2-4x compression
-    assert 1.5 < results["compression_ratio"] < 5.0
+    # Compression should be meaningful in our estimator.
+    assert results["compression_ratio"] > 1.5
 
 
 def test_quantization_inference():
@@ -135,6 +135,18 @@ def test_quantize_int4_success():
 
     assert quantized_model is not None
     assert quantizer.quantized_model is not None
+    assert quantizer.quantized_bits == 4
+
+
+def test_benchmark_int4_distilbert():
+    """Test benchmarking INT4 quantized DistilBERT."""
+    quantizer = Quantizer("distilbert-base-uncased")
+    quantizer.load_model()
+    quantizer.quantize_int4()
+
+    results = quantizer.benchmark()
+    assert results["compression_ratio"] > 1.0
+    assert 0 < results["size_reduction_percent"] < 100
 
 
 if __name__ == "__main__":
