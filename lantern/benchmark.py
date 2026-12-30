@@ -105,9 +105,18 @@ def evaluate_accuracy(model: torch.nn.Module, eval_dataset: Any) -> float:
     Returns:
         Accuracy score (0.0 to 1.0)
     """
-    # TODO: Implement in Phase 2
-    # Will run inference and compare predictions
-    pass
+    if callable(eval_dataset):
+        score = float(eval_dataset(model))
+    elif isinstance(eval_dataset, dict) and "accuracy" in eval_dataset:
+        score = float(eval_dataset["accuracy"])
+    else:
+        raise ValueError(
+            "eval_dataset must be a callable(model)->float or a dict containing 'accuracy'"
+        )
+
+    if not (0.0 <= score <= 1.0):
+        raise ValueError("accuracy score must be between 0.0 and 1.0")
+    return score
 
 
 def benchmark_model(
@@ -128,5 +137,20 @@ def benchmark_model(
     Returns:
         BenchmarkResult with metrics
     """
-    # TODO: Implement in Phase 2
-    pass
+    original_size = measure_model_size(model)
+    quantized_size = measure_model_size(quantized_model)
+    if quantized_size <= 0:
+        raise ValueError("quantized model size must be greater than 0")
+
+    compression_ratio = original_size / quantized_size
+    inference_time_ms = measure_inference_time(quantized_model, test_input)
+    accuracy = evaluate_accuracy(quantized_model, eval_dataset)
+
+    return BenchmarkResult(
+        model_name=quantized_model.__class__.__name__,
+        original_size_mb=original_size,
+        quantized_size_mb=quantized_size,
+        compression_ratio=compression_ratio,
+        inference_time_ms=inference_time_ms,
+        accuracy=accuracy,
+    )

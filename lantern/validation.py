@@ -51,9 +51,24 @@ def validate_quality(
     Returns:
         ValidationResult with pass/fail status
     """
-    # TODO: Implement in Phase 2
-    # Will check: quantized_accuracy >= (original_accuracy * quality_threshold)
-    pass
+    if not (0.0 <= original_accuracy <= 1.0):
+        raise ValueError("original_accuracy must be between 0.0 and 1.0")
+    if not (0.0 <= quantized_accuracy <= 1.0):
+        raise ValueError("quantized_accuracy must be between 0.0 and 1.0")
+    if not (0.0 <= quality_threshold <= 1.0):
+        raise ValueError("quality_threshold must be between 0.0 and 1.0")
+
+    required_accuracy = original_accuracy * quality_threshold
+    passed = quantized_accuracy >= required_accuracy
+    accuracy_loss = max(0.0, original_accuracy - quantized_accuracy)
+
+    return ValidationResult(
+        passed=passed,
+        original_accuracy=original_accuracy,
+        quantized_accuracy=quantized_accuracy,
+        accuracy_loss=accuracy_loss,
+        threshold=quality_threshold,
+    )
 
 
 def compare_model_outputs(
@@ -74,6 +89,16 @@ def compare_model_outputs(
     Returns:
         Tuple of (mean_diff, all_within_tolerance)
     """
-    # TODO: Implement in Phase 2
-    # Will run both models and compare outputs
-    pass
+    if tolerance < 0:
+        raise ValueError("tolerance must be non-negative")
+
+    model.eval()
+    quantized_model.eval()
+
+    with torch.no_grad():
+        original_output = model(test_inputs)
+        quantized_output = quantized_model(test_inputs)
+
+    mean_diff = torch.mean(torch.abs(original_output - quantized_output)).item()
+    all_within_tolerance = mean_diff <= tolerance
+    return mean_diff, all_within_tolerance

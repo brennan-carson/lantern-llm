@@ -4,7 +4,13 @@ Tests for benchmarking utilities.
 
 import pytest
 import torch
-from lantern.benchmark import BenchmarkResult, measure_model_size, measure_inference_time
+from lantern.benchmark import (
+    BenchmarkResult,
+    measure_model_size,
+    measure_inference_time,
+    evaluate_accuracy,
+    benchmark_model,
+)
 
 
 def test_benchmark_result_to_dict():
@@ -69,6 +75,45 @@ def test_measure_inference_time_invalid_runs():
 
     with pytest.raises(ValueError, match="num_runs must be greater than 0"):
         measure_inference_time(model, sample_input, num_runs=0)
+
+
+def test_evaluate_accuracy_with_callable():
+    """Test evaluate_accuracy with callable dataset adapter."""
+    model = torch.nn.Linear(8, 4)
+    score = evaluate_accuracy(model, lambda _: 0.88)
+    assert score == pytest.approx(0.88)
+
+
+def test_evaluate_accuracy_with_dict():
+    """Test evaluate_accuracy with dict input."""
+    model = torch.nn.Linear(8, 4)
+    score = evaluate_accuracy(model, {"accuracy": 0.91})
+    assert score == pytest.approx(0.91)
+
+
+def test_evaluate_accuracy_invalid_input():
+    """Test evaluate_accuracy rejects unsupported input."""
+    model = torch.nn.Linear(8, 4)
+    with pytest.raises(ValueError, match="eval_dataset must be"):
+        evaluate_accuracy(model, {"not_accuracy": 0.5})
+
+
+def test_benchmark_model():
+    """Test end-to-end benchmark model helper."""
+    model = torch.nn.Linear(8, 4)
+    quantized_like_model = torch.nn.Linear(8, 4)
+    sample_input = torch.randn(2, 8)
+
+    result = benchmark_model(
+        model=model,
+        quantized_model=quantized_like_model,
+        eval_dataset={"accuracy": 0.9},
+        test_input=sample_input,
+    )
+    assert isinstance(result, BenchmarkResult)
+    assert result.compression_ratio > 0
+    assert 0.0 <= result.accuracy <= 1.0
+    assert result.inference_time_ms >= 0.0
 
 
 if __name__ == "__main__":
