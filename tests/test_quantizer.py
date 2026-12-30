@@ -181,6 +181,30 @@ def test_quantization_inference_int4():
     assert quantized_output.last_hidden_state.shape[0] > 0
 
 
+def test_int4_output_delta_is_bounded():
+    """INT4 output should stay reasonably close to original output."""
+    quantizer = Quantizer("distilbert-base-uncased")
+    quantizer.load_model()
+
+    inputs = quantizer.tokenizer(
+        "Check output drift after INT4 quantization.",
+        return_tensors="pt",
+        padding=True,
+        truncation=True
+    )
+
+    with torch.no_grad():
+        original_output = quantizer.model(**inputs).last_hidden_state
+
+    quantizer.quantize_int4()
+    with torch.no_grad():
+        int4_output = quantizer.quantized_model(**inputs).last_hidden_state
+
+    assert original_output.shape == int4_output.shape
+    mean_abs_delta = (original_output - int4_output).abs().mean().item()
+    assert mean_abs_delta < 1.0
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
 
