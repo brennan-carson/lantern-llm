@@ -157,7 +157,8 @@ class Quantizer:
             "original_size_mb": original_size,
             "quantized_size_mb": quantized_size,
             "compression_ratio": compression_ratio,
-            "size_reduction_percent": (1 - quantized_size / original_size) * 100
+            "size_reduction_percent": (1 - quantized_size / original_size) * 100,
+            "quantized_bits": self.quantized_bits,
         }
 
 

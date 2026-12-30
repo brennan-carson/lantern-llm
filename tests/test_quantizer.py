@@ -84,6 +84,7 @@ def test_benchmark_int8_distilbert():
     assert "quantized_size_mb" in results
     assert "compression_ratio" in results
     assert "size_reduction_percent" in results
+    assert "quantized_bits" in results
     
     # Verify values make sense
     assert results["compression_ratio"] >= 1.0  # Quantized should be smaller
@@ -91,6 +92,7 @@ def test_benchmark_int8_distilbert():
     
     # Compression should be meaningful in our estimator.
     assert results["compression_ratio"] > 1.5
+    assert results["quantized_bits"] == 8
 
 
 def test_quantization_inference():
@@ -147,6 +149,7 @@ def test_benchmark_int4_distilbert():
     results = quantizer.benchmark()
     assert results["compression_ratio"] > 1.0
     assert 0 < results["size_reduction_percent"] < 100
+    assert results["quantized_bits"] == 4
 
 
 def test_int4_estimated_compression_is_significant():
