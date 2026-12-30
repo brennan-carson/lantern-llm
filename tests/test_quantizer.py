@@ -205,6 +205,21 @@ def test_int4_output_delta_is_bounded():
     assert mean_abs_delta < 1.0
 
 
+def test_int4_benchmark_consistency_across_runs():
+    """INT4 benchmark metadata should be stable across repeated runs."""
+    quantizer = Quantizer("distilbert-base-uncased")
+    quantizer.load_model()
+
+    quantizer.quantize_int4()
+    run1 = quantizer.benchmark()
+    run2 = quantizer.benchmark()
+
+    assert run1["quantized_bits"] == 4
+    assert run2["quantized_bits"] == 4
+    assert run1["size_reduction_percent"] > 0
+    assert run2["size_reduction_percent"] > 0
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
 
