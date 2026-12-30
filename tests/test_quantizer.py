@@ -149,6 +149,25 @@ def test_benchmark_int4_distilbert():
     assert 0 < results["size_reduction_percent"] < 100
 
 
+def test_quantization_inference_int4():
+    """Test that INT4-quantized model can still run inference."""
+    quantizer = Quantizer("distilbert-base-uncased")
+    quantizer.load_model()
+
+    inputs = quantizer.tokenizer(
+        "Another test sentence for INT4.",
+        return_tensors="pt",
+        padding=True,
+        truncation=True
+    )
+
+    quantizer.quantize_int4()
+    with torch.no_grad():
+        quantized_output = quantizer.quantized_model(**inputs)
+
+    assert quantized_output.last_hidden_state.shape[0] > 0
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
 
