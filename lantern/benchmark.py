@@ -81,9 +81,17 @@ def measure_inference_time(model: torch.nn.Module, inputs: torch.Tensor, num_run
     Returns:
         Average inference time in milliseconds
     """
-    # TODO: Implement in Phase 2
-    # Will time model forward passes
-    pass
+    if num_runs <= 0:
+        raise ValueError("num_runs must be greater than 0")
+
+    model.eval()
+    start = time.perf_counter()
+    with torch.no_grad():
+        for _ in range(num_runs):
+            _ = model(inputs)
+    elapsed = time.perf_counter() - start
+
+    return (elapsed / num_runs) * 1000.0
 
 
 def evaluate_accuracy(model: torch.nn.Module, eval_dataset: Any) -> float:

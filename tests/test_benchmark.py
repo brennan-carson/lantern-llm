@@ -54,8 +54,21 @@ def test_measure_model_size():
 
 def test_measure_inference_time():
     """Test measuring inference time."""
-    # TODO: Implement in Phase 2 when measure_inference_time is implemented
-    pass
+    model = torch.nn.Linear(8, 4, bias=True)
+    sample_input = torch.randn(2, 8)
+
+    avg_ms = measure_inference_time(model, sample_input, num_runs=3)
+    assert isinstance(avg_ms, float)
+    assert avg_ms >= 0.0
+
+
+def test_measure_inference_time_invalid_runs():
+    """Test inference timing input validation."""
+    model = torch.nn.Linear(8, 4, bias=True)
+    sample_input = torch.randn(2, 8)
+
+    with pytest.raises(ValueError, match="num_runs must be greater than 0"):
+        measure_inference_time(model, sample_input, num_runs=0)
 
 
 if __name__ == "__main__":
