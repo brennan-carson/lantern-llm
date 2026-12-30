@@ -43,8 +43,13 @@ def test_benchmark_result_repr():
 
 def test_measure_model_size():
     """Test measuring model size."""
-    # TODO: Implement in Phase 2 when measure_model_size is implemented
-    pass
+    model = torch.nn.Linear(8, 4, bias=True)
+    size_mb = measure_model_size(model)
+
+    # 8*4 weights + 4 bias = 36 float32 params -> 144 bytes
+    expected_mb = 144 / (1024 * 1024)
+    assert size_mb > 0
+    assert abs(size_mb - expected_mb) < 1e-6
 
 
 def test_measure_inference_time():

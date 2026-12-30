@@ -58,9 +58,15 @@ def measure_model_size(model: torch.nn.Module) -> float:
     Returns:
         Model size in MB
     """
-    # TODO: Implement in Phase 2
-    # Will sum parameter sizes
-    pass
+    total_bytes = 0
+
+    for param in model.parameters():
+        total_bytes += param.nelement() * param.element_size()
+
+    for buffer in model.buffers():
+        total_bytes += buffer.nelement() * buffer.element_size()
+
+    return total_bytes / (1024 * 1024)
 
 
 def measure_inference_time(model: torch.nn.Module, inputs: torch.Tensor, num_runs: int = 10) -> float:
